@@ -123,6 +123,7 @@ impl TelegramPayloadBuilder {
                 Event::Start(Tag::BlockQuote(_)) => html.push_str("<blockquote>"),
                 Event::End(TagEnd::BlockQuote(_)) => html.push_str("</blockquote>"),
                 Event::Start(Tag::Link { dest_url, .. }) => {
+                    // Escape the URL and wrap it in an <a> tag
                     let href = Self::escape_html(dest_url.as_ref()).replace('"', "&quot;");
                     html.push_str(&format!(r#"<a href=\"{}\">"#, href));
                 }
