@@ -133,8 +133,10 @@ impl TelegramPayloadBuilder {
                 Event::Start(Tag::Heading { .. }) => html.push_str("<b>"),
                 Event::End(TagEnd::Heading(_)) => html.push_str("</b>\n"),
                 Event::SoftBreak | Event::HardBreak => html.push('\n'),
-                Event::End(TagEnd::Paragraph) => html.push('\n'),
+                Event::End(TagEnd::Paragraph) => html.push_str("\n\n"),
                 Event::Html(content) | Event::InlineHtml(content) => {
+                    html.push_str(&Self::escape_html(&content))
+                }
                     html.push_str(&Self::escape_html(&content))
                 }
                 _ => {}
