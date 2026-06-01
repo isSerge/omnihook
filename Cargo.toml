@@ -7,6 +7,7 @@ description = "Generic webhook client with HMAC signing and platform-specific pa
 [dependencies]
 hex = "0.4.3"
 hmac = "0.13.0"
+pulldown-cmark = "0.13.4"
 regex = "1.11.1"
 reqwest = { version = "0.12", features = ["json", "stream"] }
 reqwest-middleware = { version = "0.4", features = ["json"] }

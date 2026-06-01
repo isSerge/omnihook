@@ -3,9 +3,7 @@
 //! Traits and implementations for constructing channel-specific JSON payloads
 //! for Slack, Discord, Telegram, and generic webhooks.
 
-use std::sync::LazyLock;
-
-use regex::Regex;
+use pulldown_cmark::{Parser, html};
 use serde_json::json;
 
 /// A trait for building channel-specific webhook payloads.
@@ -74,17 +72,17 @@ impl WebhookPayloadBuilder for DiscordPayloadBuilder {
     }
 }
 
-/// A payload builder for Telegram notifications using MarkdownV2.
+/// A payload builder for Telegram notifications using HTML.
 ///
+/// Converts markdown input to Telegram-compatible HTML using `pulldown-cmark`.
 /// Requires a `chat_id` and optionally allows disabling web page previews.
-/// Automatically escapes special characters while preserving markdown entities.
 ///
 /// ### JSON Output
 /// ```json
 /// {
 ///   "chat_id": "12345678",
-///   "text": "*Title* \n\nBody message",
-///   "parse_mode": "MarkdownV2",
+///   "text": "<b>Title</b>\n\nBody message",
+///   "parse_mode": "html",
 ///   "disable_web_page_preview": true
 /// }
 /// ```
@@ -95,84 +93,32 @@ pub struct TelegramPayloadBuilder {
     pub disable_web_preview: bool,
 }
 
-impl TelegramPayloadBuilder {
-    /// Escapes a string for Telegram's MarkdownV2 format.
-    ///
-    /// Preserves existing markdown entities (bold, italic, links, code blocks)
-    /// while escaping special characters outside of them.
-    fn escape_markdown_v2(text: &str) -> String {
-        const SPECIAL: &[char] = &[
-            '_', '*', '[', ']', '(', ')', '~', '`', '>', '#', '+', '-', '=', '|', '{', '}', '.',
-            '!', '\\',
-        ];
-
-        static RE: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(r"(?s)```.*?```|`[^`]*`|\*[^*]*\*|_[^_]*_|~[^~]*~|\[([^\]]+)\]\(([^)]+)\)")
-                .unwrap()
-        });
-
-        let mut out = String::with_capacity(text.len());
-        let mut last = 0;
-
-        for caps in RE.captures_iter(text) {
-            let mat = caps.get(0).unwrap();
-
-            for c in text[last..mat.start()].chars() {
-                if SPECIAL.contains(&c) {
-                    out.push('\\');
-                }
-                out.push(c);
-            }
-
-            if let (Some(lbl), Some(url)) = (caps.get(1), caps.get(2)) {
-                let mut esc_label = String::with_capacity(lbl.as_str().len() * 2);
-                for c in lbl.as_str().chars() {
-                    if SPECIAL.contains(&c) {
-                        esc_label.push('\\');
-                    }
-                    esc_label.push(c);
-                }
-                let mut esc_url = String::with_capacity(url.as_str().len() * 2);
-                for c in url.as_str().chars() {
-                    if SPECIAL.contains(&c) {
-                        esc_url.push('\\');
-                    }
-                    esc_url.push(c);
-                }
-                out.push('[');
-                out.push_str(&esc_label);
-                out.push(']');
-                out.push('(');
-                out.push_str(&esc_url);
-                out.push(')');
-            } else {
-                out.push_str(mat.as_str());
-            }
-
-            last = mat.end();
-        }
-
-        for c in text[last..].chars() {
-            if SPECIAL.contains(&c) {
-                out.push('\\');
-            }
-            out.push(c);
-        }
-
-        out
-    }
-}
-
 impl WebhookPayloadBuilder for TelegramPayloadBuilder {
     fn build_payload(&self, title: &str, body: &str) -> serde_json::Value {
-        let escaped_title = Self::escape_markdown_v2(title);
-        let escaped_message = Self::escape_markdown_v2(body);
+        let mut title_html = String::new();
+        html::push_html(&mut title_html, Parser::new(title));
 
-        let full_message = format!("*{escaped_title}* \n\n{escaped_message}");
+        let mut body_html = String::new();
+        html::push_html(&mut body_html, Parser::new(body));
+
+        // Telegram HTML doesn't support <p> tags, so we strip them.
+        let clean_title = title_html
+            .replace("<p>", "")
+            .replace("</p>", "")
+            .trim()
+            .to_string();
+        let clean_body = body_html
+            .replace("<p>", "")
+            .replace("</p>", "\n")
+            .trim()
+            .to_string();
+
+        let text = format!("<b>{clean_title}</b>\n\n{clean_body}");
+
         json!({
             "chat_id": self.chat_id,
-            "text": full_message,
-            "parse_mode": "MarkdownV2",
+            "text": text,
+            "parse_mode": "html",
             "disable_web_page_preview": self.disable_web_preview
         })
     }
@@ -245,8 +191,8 @@ mod tests {
             payload,
             json!({
                 "chat_id": "12345",
-                "text": "*Test Title* \n\nTest Message",
-                "parse_mode": "MarkdownV2",
+                "text": "<b>Test Title</b>\n\nTest Message",
+                "parse_mode": "html",
                 "disable_web_page_preview": true
             })
         );
@@ -259,73 +205,5 @@ mod tests {
             payload,
             json!({ "title": "Test Title", "body": "Test Message" })
         );
-    }
-
-    #[test]
-    fn test_escape_markdown_v2() {
-        assert_eq!(
-            TelegramPayloadBuilder::escape_markdown_v2(
-                "*Transaction Alert*\n*Network:* Base Sepolia\n*From:* 0x00001\n*To:* 0x00002\n*Transaction:* [View on Blockscout](https://base-sepolia.blockscout.com/tx/0x00003)"
-            ),
-            "*Transaction Alert*\n*Network:* Base Sepolia\n*From:* 0x00001\n*To:* 0x00002\n*Transaction:* [View on Blockscout](https://base\\-sepolia\\.blockscout\\.com/tx/0x00003)"
-        );
-        assert_eq!(
-            TelegramPayloadBuilder::escape_markdown_v2("Hello *world*!"),
-            "Hello *world*\\!"
-        );
-        assert_eq!(
-            TelegramPayloadBuilder::escape_markdown_v2("(test) [test] {test} <test>"),
-            "\\(test\\) \\[test\\] \\{test\\} <test\\>"
-        );
-        assert_eq!(
-            TelegramPayloadBuilder::escape_markdown_v2("```code block```"),
-            "```code block```"
-        );
-        assert_eq!(
-            TelegramPayloadBuilder::escape_markdown_v2("`inline code`"),
-            "`inline code`"
-        );
-        assert_eq!(
-            TelegramPayloadBuilder::escape_markdown_v2("*bold text*"),
-            "*bold text*"
-        );
-        assert_eq!(
-            TelegramPayloadBuilder::escape_markdown_v2("_italic text_"),
-            "_italic text_"
-        );
-        assert_eq!(
-            TelegramPayloadBuilder::escape_markdown_v2("~strikethrough~"),
-            "~strikethrough~"
-        );
-        assert_eq!(
-            TelegramPayloadBuilder::escape_markdown_v2("[link](https://example.com/test.html)"),
-            "[link](https://example\\.com/test\\.html)"
-        );
-        assert_eq!(
-            TelegramPayloadBuilder::escape_markdown_v2(
-                "[test!*_]{link}](https://test.com/path[1])"
-            ),
-            "\\[test\\!\\*\\_\\]\\{link\\}\\]\\(https://test\\.com/path\\[1\\]\\)"
-        );
-        assert_eq!(
-            TelegramPayloadBuilder::escape_markdown_v2(
-                "Hello *bold* and [link](http://test.com) and `code`"
-            ),
-            "Hello *bold* and [link](http://test\\.com) and `code`"
-        );
-        assert_eq!(
-            TelegramPayloadBuilder::escape_markdown_v2("test\\test"),
-            "test\\\\test"
-        );
-        assert_eq!(
-            TelegramPayloadBuilder::escape_markdown_v2("_*[]()~`>#+-=|{}.!\\"),
-            "\\_\\*\\[\\]\\(\\)\\~\\`\\>\\#\\+\\-\\=\\|\\{\\}\\.\\!\\\\",
-        );
-        assert_eq!(
-            TelegramPayloadBuilder::escape_markdown_v2("*bold with [link](http://test.com)*"),
-            "*bold with [link](http://test.com)*"
-        );
-        assert_eq!(TelegramPayloadBuilder::escape_markdown_v2(""), "");
-        assert_eq!(TelegramPayloadBuilder::escape_markdown_v2("***"), "**\\*");
     }
 }
