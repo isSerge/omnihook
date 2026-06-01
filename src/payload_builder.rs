@@ -163,7 +163,11 @@ impl WebhookPayloadBuilder for TelegramPayloadBuilder {
         let escaped_title = Self::escape_html(title);
         let rendered_body = Self::markdown_to_html(body);
 
-        let text = format!("<b>{escaped_title}</b>\n\n{rendered_body}");
+        let text = if title.is_empty() {
+            rendered_body
+        } else {
+            format!("{escaped_title}\n\n{rendered_body}")
+        };
 
         json!({
             "chat_id": self.chat_id,
@@ -241,7 +245,7 @@ mod tests {
             payload,
             json!({
                 "chat_id": "12345",
-                "text": "<b>Test Title</b>\n\nTest Message",
+                "text": "Test Title\n\nTest Message",
                 "parse_mode": "HTML",
                 "disable_web_page_preview": true
             })
@@ -260,9 +264,10 @@ mod tests {
         );
         let text = payload["text"].as_str().unwrap();
 
-        // Title should be escaped and bolded
-        assert!(text.contains("<b>A &lt; B &amp; C &gt; D</b>"));
-        // Body should be escaped but not bolded
+        // Title should be escaped but NOT bolded automatically
+        assert!(text.contains("A &lt; B &amp; C &gt; D"));
+        assert!(!text.contains("<b>A &lt; B &amp; C &gt; D</b>"));
+        // Body should be escaped
         assert!(text.contains(
             "Check: &lt;script&gt;alert(1)&lt;/script&gt; &amp; &lt;b&gt;bold&lt;/b&gt;"
         ));
@@ -279,6 +284,7 @@ mod tests {
         let payload = builder.build_payload("Title", markdown);
         let text = payload["text"].as_str().unwrap();
 
+        assert!(text.contains("Title\n\n"));
         assert!(text.contains("<b>Header</b>"));
         assert!(text.contains("<b>Bold</b>"));
         assert!(text.contains("<i>Italic</i>"));
@@ -298,8 +304,9 @@ mod tests {
         let payload = builder.build_payload("*Non-Bold Title*", "Body with **bold**");
         let text = payload["text"].as_str().unwrap();
 
-        // Title should be wrapped in b tags and contain literal asterisks
-        assert!(text.contains("<b>*Non-Bold Title*</b>"));
+        // Title should contain literal asterisks and not be bolded
+        assert!(text.contains("*Non-Bold Title*"));
+        assert!(!text.contains("<b>*Non-Bold Title*</b>"));
         // Body should be parsed as markdown
         assert!(text.contains("Body with <b>bold</b>"));
     }
