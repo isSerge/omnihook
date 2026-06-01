@@ -764,7 +764,6 @@ dependencies = [
  "hmac",
  "mockito",
  "pulldown-cmark",
- "regex",
  "reqwest",
  "reqwest-middleware",
  "serde_json",
