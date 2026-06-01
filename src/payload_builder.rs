@@ -142,11 +142,7 @@ impl TelegramPayloadBuilder {
                     html.push_str("</pre>\n\n");
                 }
                 Event::Start(Tag::Heading { .. }) => html.push_str("<b>"),
-                Event::End(TagEnd::Heading(_)) => {
-                    let len = html.trim_end().len();
-                    html.truncate(len);
-                    html.push_str("</b>\n\n");
-                }
+                Event::End(TagEnd::Heading(_)) => html.push_str("</b>\n\n"),
                 Event::End(TagEnd::Paragraph) => html.push_str("\n\n"),
                 Event::SoftBreak | Event::HardBreak => html.push('\n'),
                 Event::Html(content) | Event::InlineHtml(content) => {
