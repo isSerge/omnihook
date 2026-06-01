@@ -160,8 +160,10 @@ impl TelegramPayloadBuilder {
 
 impl WebhookPayloadBuilder for TelegramPayloadBuilder {
     fn build_payload(&self, title: &str, body: &str) -> serde_json::Value {
-        let full_markdown = format!("**{title}**\n\n{body}");
-        let text = Self::markdown_to_html(&full_markdown);
+        let escaped_title = Self::escape_html(title);
+        let rendered_body = Self::markdown_to_html(body);
+
+        let text = format!("<b>{escaped_title}</b>\n\n{rendered_body}");
 
         json!({
             "chat_id": self.chat_id,
@@ -284,6 +286,22 @@ mod tests {
         assert!(text.contains(r#"<a href="https://example.com/&quot;quoted&quot;">Link</a>"#));
         assert!(text.contains("<code>code</code>"));
         assert!(text.contains("<pre>block</pre>"));
+    }
+
+    #[test]
+    fn test_telegram_title_escaping() {
+        let builder = TelegramPayloadBuilder {
+            chat_id: "123".to_string(),
+            disable_web_preview: true,
+        };
+        // Title contains characters that look like markdown but should be escaped
+        let payload = builder.build_payload("*Non-Bold Title*", "Body with **bold**");
+        let text = payload["text"].as_str().unwrap();
+
+        // Title should be wrapped in b tags and contain literal asterisks
+        assert!(text.contains("<b>*Non-Bold Title*</b>"));
+        // Body should be parsed as markdown
+        assert!(text.contains("Body with <b>bold</b>"));
     }
 
     #[test]
