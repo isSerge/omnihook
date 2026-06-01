@@ -6,7 +6,7 @@ license = "MIT"
 description = "Generic webhook client with HMAC signing and platform-specific payload builders (Slack, Discord, Telegram)"
 repository = "https://github.com/isSerge/omnihook"
 authors = ["Serge Kovbasiuk <isserge@protonmail.com>"]
-keywords = ["webhooks", "hmac", "api-bindings", "slack", "discord", "telegram"]
+keywords = ["webhooks", "slack", "discord", "telegram"]
 categories = ["network-programming", "api-clients", "security"]
 
 [dependencies]
