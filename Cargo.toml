@@ -7,7 +7,7 @@ description = "Generic webhook client with HMAC signing and platform-specific pa
 repository = "https://github.com/isSerge/omnihook"
 authors = ["Serge Kovbasiuk <isserge@protonmail.com>"]
 keywords = ["webhooks", "slack", "discord", "telegram"]
-categories = ["network-programming", "api-clients", "security"]
+categories = ["network-programming"]
 
 [dependencies]
 hex = "0.4.3"
