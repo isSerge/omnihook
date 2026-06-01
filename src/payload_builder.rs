@@ -81,7 +81,7 @@ impl WebhookPayloadBuilder for DiscordPayloadBuilder {
 /// ```json
 /// {
 ///   "chat_id": "12345678",
-///   "text": "<b>Title</b>\n\nBody message",
+///   "text": "Title\n\nBody message",
 ///   "parse_mode": "HTML",
 ///   "disable_web_page_preview": true
 /// }
