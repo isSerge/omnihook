@@ -12,7 +12,7 @@
 - **Multi-Platform Support**: Built-in builders for:
   - **Slack**: Blocks-based messages with mrkdwn.
   - **Discord**: Content-based messages with markdown.
-  - **Telegram**: MarkdownV2 formatted messages with chat ID support.
+  - **Telegram**: HTML-formatted messages with markdown support and chat ID.
   - **Generic**: Custom JSON payloads with template variables.
 - **HMAC Signing**: Secure your webhooks with HMAC-SHA256 signatures and timestamps.
 - **Middleware Support**: Built on top of `reqwest-middleware` for extensible HTTP client behavior.
@@ -112,7 +112,7 @@ Uses Slack's [Block Kit](https://api.slack.com/block-kit) for structured message
 use omnihook::{SlackPayloadBuilder, WebhookPayloadBuilder};
 let builder = SlackPayloadBuilder::default();
 let payload = builder.build_payload("Alert", "Something happened");
-// Returns: { "blocks": [ { "type": "section", "text": { "type": "mrkdwn", "text": "*Alert*\n\nSomething happened" } } ] }
+// Returns: { "blocks": [ { "type": "section", "text": { "type": "mrkdwn", "text": "Alert\n\nSomething happened" } } ] }
 ```
 
 ### Discord
@@ -121,11 +121,11 @@ Simple markdown-enabled content messages.
 use omnihook::{DiscordPayloadBuilder, WebhookPayloadBuilder};
 let builder = DiscordPayloadBuilder::default();
 let payload = builder.build_payload("Alert", "Something happened");
-// Returns: { "content": "*Alert*\n\nSomething happened" }
+// Returns: { "content": "Alert\n\nSomething happened" }
 ```
 
 ### Telegram
-Handles required `chat_id` and MarkdownV2 escaping.
+Handles required `chat_id` and markdown-to-HTML conversion.
 ```rust,no_run
 use omnihook::{TelegramPayloadBuilder, WebhookPayloadBuilder};
 let builder = TelegramPayloadBuilder {
@@ -133,7 +133,7 @@ let builder = TelegramPayloadBuilder {
     disable_web_preview: true,
 };
 let payload = builder.build_payload("Alert", "Something happened");
-// Returns: { "chat_id": "123456789", "text": "*Alert* \n\nSomething happened", "parse_mode": "MarkdownV2", ... }
+// Returns: { "chat_id": "123456789", "text": "Alert\n\nSomething happened", "parse_mode": "HTML", ... }
 ```
 
 ### Generic

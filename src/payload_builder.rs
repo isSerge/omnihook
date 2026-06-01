@@ -24,7 +24,7 @@ pub trait WebhookPayloadBuilder: Send + Sync {
 ///       "type": "section",
 ///       "text": {
 ///         "type": "mrkdwn",
-///         "text": "*Title*\n\nBody message"
+///         "text": "Title\n\nBody message"
 ///       }
 ///     }
 ///   ]
@@ -35,7 +35,7 @@ pub struct SlackPayloadBuilder;
 
 impl WebhookPayloadBuilder for SlackPayloadBuilder {
     fn build_payload(&self, title: &str, body: &str) -> serde_json::Value {
-        let full_message = format!("*{title}*\n\n{body}");
+        let full_message = format!("{title}\n\n{body}");
         json!({
             "blocks": [
                 {
@@ -57,7 +57,7 @@ impl WebhookPayloadBuilder for SlackPayloadBuilder {
 /// ### JSON Output
 /// ```json
 /// {
-///   "content": "*Title*\n\nBody message"
+///   "content": "Title\n\nBody message"
 /// }
 /// ```
 #[derive(Default)]
@@ -65,7 +65,7 @@ pub struct DiscordPayloadBuilder;
 
 impl WebhookPayloadBuilder for DiscordPayloadBuilder {
     fn build_payload(&self, title: &str, body: &str) -> serde_json::Value {
-        let full_message = format!("**{title}**\n\n{body}");
+        let full_message = format!("{title}\n\n{body}");
         json!({
             "content": full_message
         })
@@ -219,7 +219,7 @@ mod tests {
                         "type": "section",
                         "text": {
                             "type": "mrkdwn",
-                            "text": "*Test Title*\n\nTest Message"
+                            "text": "Test Title\n\nTest Message"
                         }
                     }
                 ]
@@ -230,10 +230,7 @@ mod tests {
     #[test]
     fn test_discord_payload_builder() {
         let payload = DiscordPayloadBuilder.build_payload("Test Title", "Test Message");
-        assert_eq!(
-            payload,
-            json!({ "content": "**Test Title**\n\nTest Message" })
-        );
+        assert_eq!(payload, json!({ "content": "Test Title\n\nTest Message" }));
     }
 
     #[test]
@@ -311,6 +308,38 @@ mod tests {
         assert!(!text.contains("<b>*Non-Bold Title*</b>"));
         // Body should be parsed as markdown
         assert!(text.contains("Body with <b>bold</b>"));
+    }
+
+    #[test]
+    fn test_bold_titles_on_all_platforms() {
+        // Telegram: Title is escaped (plain text), Body is Markdown -> HTML
+        let tg = TelegramPayloadBuilder {
+            chat_id: "123".into(),
+            disable_web_preview: true,
+        };
+        let payload = tg.build_payload("**Bold Title**", "Body");
+        // For Telegram, the title is escaped literal text
+        assert!(payload["text"].as_str().unwrap().contains("**Bold Title**"));
+
+        // Slack: Both are concatenated into mrkdwn
+        let slack = SlackPayloadBuilder;
+        let payload = slack.build_payload("*Bold Title*", "Body");
+        assert!(
+            payload["blocks"][0]["text"]["text"]
+                .as_str()
+                .unwrap()
+                .contains("*Bold Title*\n\nBody")
+        );
+
+        // Discord: Both are concatenated into markdown
+        let discord = DiscordPayloadBuilder;
+        let payload = discord.build_payload("**Bold Title**", "Body");
+        assert!(
+            payload["content"]
+                .as_str()
+                .unwrap()
+                .contains("**Bold Title**\n\nBody")
+        );
     }
 
     #[test]
