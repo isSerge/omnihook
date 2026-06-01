@@ -3,7 +3,7 @@
 //! Traits and implementations for constructing channel-specific JSON payloads
 //! for Slack, Discord, Telegram, and generic webhooks.
 
-use pulldown_cmark::{Event, Parser, Tag, TagEnd};
+use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 use serde_json::json;
 
 /// A trait for building channel-specific webhook payloads.
@@ -104,8 +104,8 @@ impl TelegramPayloadBuilder {
     /// Converts markdown to Telegram-compatible HTML.
     fn markdown_to_html(markdown: &str) -> String {
         let mut html = String::new();
-        let mut options = pulldown_cmark::Options::empty();
-        options.insert(pulldown_cmark::Options::ENABLE_STRIKETHROUGH);
+        let mut options = Options::empty();
+        options.insert(Options::ENABLE_STRIKETHROUGH);
         let parser = Parser::new_ext(markdown, options);
 
         for event in parser {
