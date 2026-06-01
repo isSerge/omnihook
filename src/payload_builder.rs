@@ -82,7 +82,7 @@ impl WebhookPayloadBuilder for DiscordPayloadBuilder {
 /// {
 ///   "chat_id": "12345678",
 ///   "text": "<b>Title</b>\n\nBody message",
-///   "parse_mode": "html",
+///   "parse_mode": "HTML",
 ///   "disable_web_page_preview": true
 /// }
 /// ```
@@ -152,7 +152,7 @@ impl WebhookPayloadBuilder for TelegramPayloadBuilder {
         json!({
             "chat_id": self.chat_id,
             "text": text,
-            "parse_mode": "html",
+            "parse_mode": "HTML",
             "disable_web_page_preview": self.disable_web_preview
         })
     }
@@ -226,7 +226,7 @@ mod tests {
             json!({
                 "chat_id": "12345",
                 "text": "<b>Test Title</b>\n\nTest Message",
-                "parse_mode": "html",
+                "parse_mode": "HTML",
                 "disable_web_page_preview": true
             })
         );
