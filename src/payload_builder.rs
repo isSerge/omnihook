@@ -3,7 +3,7 @@
 //! Traits and implementations for constructing channel-specific JSON payloads
 //! for Slack, Discord, Telegram, and generic webhooks.
 
-use pulldown_cmark::{Parser, html};
+use pulldown_cmark::{Event, Parser, Tag, TagEnd};
 use serde_json::json;
 
 /// A trait for building channel-specific webhook payloads.
@@ -93,25 +93,59 @@ pub struct TelegramPayloadBuilder {
     pub disable_web_preview: bool,
 }
 
+impl TelegramPayloadBuilder {
+    /// Escapes HTML special characters: `<`, `>`, and `&`.
+    fn escape_html(s: &str) -> String {
+        s.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+    }
+
+    /// Converts markdown to Telegram-compatible HTML.
+    fn markdown_to_html(markdown: &str) -> String {
+        let mut html = String::new();
+        let parser = Parser::new(markdown);
+
+        for event in parser {
+            match event {
+                Event::Text(text) => html.push_str(&Self::escape_html(&text)),
+                Event::Code(code) => {
+                    html.push_str("<code>");
+                    html.push_str(&Self::escape_html(&code));
+                    html.push_str("</code>");
+                }
+                Event::Start(Tag::Strong) => html.push_str("<b>"),
+                Event::End(TagEnd::Strong) => html.push_str("</b>"),
+                Event::Start(Tag::Emphasis) => html.push_str("<i>"),
+                Event::End(TagEnd::Emphasis) => html.push_str("</i>"),
+                Event::Start(Tag::Strikethrough) => html.push_str("<s>"),
+                Event::End(TagEnd::Strikethrough) => html.push_str("</s>"),
+                Event::Start(Tag::BlockQuote(_)) => html.push_str("<blockquote>"),
+                Event::End(TagEnd::BlockQuote(_)) => html.push_str("</blockquote>"),
+                Event::Start(Tag::Link { dest_url, .. }) => {
+                    html.push_str(&format!(r#"<a href="{}">"#, dest_url));
+                }
+                Event::End(TagEnd::Link) => html.push_str("</a>"),
+                Event::Start(Tag::CodeBlock(_)) => html.push_str("<pre>"),
+                Event::End(TagEnd::CodeBlock) => html.push_str("</pre>"),
+                Event::Start(Tag::Heading { .. }) => html.push_str("<b>"),
+                Event::End(TagEnd::Heading(_)) => html.push_str("</b>\n"),
+                Event::SoftBreak | Event::HardBreak => html.push('\n'),
+                Event::End(TagEnd::Paragraph) => html.push('\n'),
+                Event::Html(content) | Event::InlineHtml(content) => {
+                    html.push_str(&Self::escape_html(&content))
+                }
+                _ => {}
+            }
+        }
+        html.trim().to_string()
+    }
+}
+
 impl WebhookPayloadBuilder for TelegramPayloadBuilder {
     fn build_payload(&self, title: &str, body: &str) -> serde_json::Value {
-        let mut title_html = String::new();
-        html::push_html(&mut title_html, Parser::new(title));
-
-        let mut body_html = String::new();
-        html::push_html(&mut body_html, Parser::new(body));
-
-        // Telegram HTML doesn't support <p> tags, so we strip them.
-        let clean_title = title_html
-            .replace("<p>", "")
-            .replace("</p>", "")
-            .trim()
-            .to_string();
-        let clean_body = body_html
-            .replace("<p>", "")
-            .replace("</p>", "\n")
-            .trim()
-            .to_string();
+        let clean_title = Self::markdown_to_html(title);
+        let clean_body = Self::markdown_to_html(body);
 
         let text = format!("<b>{clean_title}</b>\n\n{clean_body}");
 
@@ -196,6 +230,26 @@ mod tests {
                 "disable_web_page_preview": true
             })
         );
+    }
+
+    #[test]
+    fn test_telegram_html_escaping() {
+        let builder = TelegramPayloadBuilder {
+            chat_id: "12345".to_string(),
+            disable_web_preview: true,
+        };
+        let payload = builder.build_payload(
+            "A < B & C > D",
+            "Check: <script>alert(1)</script> & <b>bold</b>",
+        );
+        let text = payload["text"].as_str().unwrap();
+
+        // Title should be escaped and bolded
+        assert!(text.contains("<b>A &lt; B &amp; C &gt; D</b>"));
+        // Body should be escaped but not bolded
+        assert!(text.contains(
+            "Check: &lt;script&gt;alert(1)&lt;/script&gt; &amp; &lt;b&gt;bold&lt;/b&gt;"
+        ));
     }
 
     #[test]
