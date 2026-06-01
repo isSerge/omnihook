@@ -104,7 +104,9 @@ impl TelegramPayloadBuilder {
     /// Converts markdown to Telegram-compatible HTML.
     fn markdown_to_html(markdown: &str) -> String {
         let mut html = String::new();
-        let parser = Parser::new(markdown);
+        let mut options = pulldown_cmark::Options::empty();
+        options.insert(pulldown_cmark::Options::ENABLE_STRIKETHROUGH);
+        let parser = Parser::new_ext(markdown, options);
 
         for event in parser {
             match event {
