@@ -165,6 +165,8 @@ impl WebhookPayloadBuilder for TelegramPayloadBuilder {
 
         let text = if title.is_empty() {
             rendered_body
+        } else if rendered_body.is_empty() {
+            escaped_title
         } else {
             format!("{escaped_title}\n\n{rendered_body}")
         };
