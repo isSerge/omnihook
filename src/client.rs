@@ -131,6 +131,11 @@ impl WebhookConfig {
     }
 
     /// Builds a `WebhookClient` using a default HTTP client.
+    ///
+    /// **Note for production:** This method creates a new connection pool with no middleware. 
+    /// For production applications, it is highly recommended to construct your own 
+    /// `reqwest_middleware::ClientWithMiddleware` (configured with retries, logging, and 
+    /// a shared connection pool) and pass it to `WebhookClient::new` instead.
     pub fn build(self) -> Result<WebhookClient, OmnihookError> {
         WebhookClient::try_from(self)
     }
@@ -147,7 +152,7 @@ impl TryFrom<WebhookConfig> for WebhookClient {
 }
 
 /// HTTP client for sending webhook notifications with optional HMAC signing.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct WebhookClient {
     url: Url,
     url_params: Option<HashMap<String, String>>,
