@@ -222,7 +222,18 @@ impl WebhookClient {
     }
 
     /// Builds a payload using the given builder and sends it.
+    /// Primary method for Slack, Discord, and Telegram (these platforms do not support idempotency keys).
     pub async fn notify<B: WebhookPayloadBuilder + ?Sized>(
+        &self,
+        title: &str,
+        body: &str,
+        builder: &B,
+    ) -> Result<(), OmnihookError> {
+        self.notify_with_key(title, body, builder, None).await
+    }
+
+    /// Same as `notify`, but allows passing an optional idempotency key to be included in the request headers.
+    pub async fn notify_with_key<B: WebhookPayloadBuilder + ?Sized>(
         &self,
         title: &str,
         body: &str,

@@ -25,7 +25,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let title = "Omnihook: Telegram Notification";
     let body = "This message was sent from **omnihook** using the `TelegramPayloadBuilder`.";
 
-    client.notify(title, body, &builder, None).await?;
+    client.notify(title, body, &builder).await?;
 
     Ok(())
 }
