@@ -1,9 +1,9 @@
 [package]
 name = "omnihook"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
-description = "Generic webhook client with HMAC signing and platform-specific payload builders (Slack, Discord, Telegram)"
+description = "Webhook client with payload builders for Slack, Discord, Telegram and generic webhooks with optional HMAC signing and idempotency key support."
 repository = "https://github.com/isSerge/omnihook"
 authors = ["Serge Kovbasiuk <isserge@protonmail.com>"]
 keywords = ["webhooks", "slack", "discord", "telegram"]
@@ -22,4 +22,5 @@ url = { version = "2.5", features = ["serde"] }
 
 [dev-dependencies]
 mockito = "1.7.2"
+dotenvy = "0.15"
 tokio = {version = "1.52.3", features = ["macros", "rt-multi-thread"] }

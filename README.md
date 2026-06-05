@@ -5,7 +5,7 @@
 
 # Omnihook
 
-`omnihook` is a flexible, type-safe Rust library for sending webhook notifications to various platforms. It provides platform-specific payload builders for Slack, Discord, Telegram, and generic endpoints, with built-in support for HMAC-SHA256 signing.
+`omnihook` is a flexible, type-safe Rust library for sending webhook notifications to various platforms. It provides platform-specific payload builders for Slack, Discord, Telegram, and generic endpoints, with optional HMAC-SHA256 signing.
 
 ## Features
 
@@ -13,10 +13,10 @@
   - **Slack**: Blocks-based messages with mrkdwn.
   - **Discord**: Content-based messages with markdown.
   - **Telegram**: HTML-formatted messages with markdown support and chat ID.
-  - **Generic**: Custom JSON payloads with template variables.
-- **HMAC Signing**: Secure your webhooks with HMAC-SHA256 signatures and timestamps.
+  - **Generic**: Custom JSON payloads with optional **HMAC signing** and **idempotency keys**.
 - **Middleware Support**: Built on top of `reqwest-middleware` for extensible HTTP client behavior.
 - **Async/Await**: Native async support for high-performance notification delivery.
+- **Ready-to-use Examples**: Check the [examples/](examples/) directory for platform-specific implementations.
 
 ## Installation
 
@@ -24,7 +24,7 @@ Add this to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-omnihook = "0.1.0"
+omnihook = "0.1.1"
 ```
 
 ## Usage
@@ -47,7 +47,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // 3. Send notification
     let builder = SlackPayloadBuilder::default();
-    client.notify("System Alert", "Database is down!", &builder, Some("idempotency_key")).await?;
+    client.notify("System Alert", "Database is down!", &builder).await?;
 
     Ok(())
 }
@@ -80,9 +80,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-## HMAC Signing & Security
+## HMAC Signing & Security (Generic Only)
 
-`omnihook` supports automatic payload signing using HMAC-SHA256. When a `secret` is provided in the configuration, every request will include `x-signature` and `x-timestamp` headers.
+`omnihook` supports automatic payload signing using HMAC-SHA256 for **Generic** webhooks. When a `secret` is provided in the configuration, every request will include `x-signature` and `x-timestamp` headers. Use this when sending notifications to a custom endpoint where you wish to verify the payload's integrity.
 
 ```rust,no_run
 use omnihook::{WebhookClient, WebhookConfig, GenericWebhookPayloadBuilder};
@@ -95,11 +95,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let client = config.build()?;
     
-    // This call will now automatically sign the payload
-    client.notify("Alert", "Something happened", &GenericWebhookPayloadBuilder::default(), Some("idempotency_key")).await?;
+    // This call will now automatically sign the payload and include an idempotency key
+    client.notify_with_key("Alert", "Something happened", &GenericWebhookPayloadBuilder::default(), Some("idempotency_key")).await?;
 
     Ok(())
 }
+```
+
+## Idempotency Keys (Optional)
+
+You can pass an optional idempotency key using `notify_with_key`. This will add an `Idempotency-Key` header to the request, which is useful for preventing duplicate processing on custom generic endpoints.
+
+```rust,ignore
+client.notify_with_key("Alert", "Something happened", &builder, Some("your-unique-key")).await?;
 ```
 
 ## Payload Builders
@@ -143,6 +151,35 @@ use omnihook::{GenericWebhookPayloadBuilder, WebhookPayloadBuilder};
 let builder = GenericWebhookPayloadBuilder::default();
 let payload = builder.build_payload("Alert", "Something happened");
 // Returns: { "title": "Alert", "body": "Something happened" }
+```
+
+## Running Examples
+
+You can run the examples provided in the `examples/` directory using `cargo run --example <name>`. Most examples look for environment variables for configuration:
+
+### Slack
+```bash
+export SLACK_WEBHOOK_URL="https://hooks.slack.com/services/..."
+cargo run --example slack
+```
+
+### Discord
+```bash
+export DISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/..."
+cargo run --example discord
+```
+
+### Telegram
+```bash
+export TELEGRAM_BOT_TOKEN="123456:ABC..."
+export TELEGRAM_CHAT_ID="123456789"
+cargo run --example telegram
+```
+
+### Generic webhook
+```bash
+export GENERIC_WEBHOOK_URL="https://api.yourserver.com/webhook"
+cargo run --example generic
 ```
 
 ## License

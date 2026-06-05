@@ -1,76 +1,7 @@
-//! # Webhook Payload Builder
-//!
-//! Traits and implementations for constructing channel-specific JSON payloads
-//! for Slack, Discord, Telegram, and generic webhooks.
-
 use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 use serde_json::json;
 
-/// A trait for building channel-specific webhook payloads.
-pub trait WebhookPayloadBuilder: Send + Sync {
-    /// Builds a webhook payload from a title and rendered body string.
-    fn build_payload(&self, title: &str, body: &str) -> serde_json::Value;
-}
-
-/// A payload builder for Slack notifications.
-///
-/// Creates a `blocks`-based section with mrkdwn-formatted text.
-///
-/// ### JSON Output
-/// ```json
-/// {
-///   "blocks": [
-///     {
-///       "type": "section",
-///       "text": {
-///         "type": "mrkdwn",
-///         "text": "Title\n\nBody message"
-///       }
-///     }
-///   ]
-/// }
-/// ```
-#[derive(Default)]
-pub struct SlackPayloadBuilder;
-
-impl WebhookPayloadBuilder for SlackPayloadBuilder {
-    fn build_payload(&self, title: &str, body: &str) -> serde_json::Value {
-        let full_message = format!("{title}\n\n{body}");
-        json!({
-            "blocks": [
-                {
-                    "type": "section",
-                    "text": {
-                        "type": "mrkdwn",
-                        "text": full_message
-                    }
-                }
-            ]
-        })
-    }
-}
-
-/// A payload builder for Discord notifications.
-///
-/// Creates a simple `content` field with markdown-formatted text.
-///
-/// ### JSON Output
-/// ```json
-/// {
-///   "content": "Title\n\nBody message"
-/// }
-/// ```
-#[derive(Default)]
-pub struct DiscordPayloadBuilder;
-
-impl WebhookPayloadBuilder for DiscordPayloadBuilder {
-    fn build_payload(&self, title: &str, body: &str) -> serde_json::Value {
-        let full_message = format!("{title}\n\n{body}");
-        json!({
-            "content": full_message
-        })
-    }
-}
+use super::WebhookPayloadBuilder;
 
 /// A payload builder for Telegram notifications using HTML.
 ///
@@ -180,58 +111,9 @@ impl WebhookPayloadBuilder for TelegramPayloadBuilder {
     }
 }
 
-/// A payload builder for generic webhooks. Produces a simple `{title, body}`
-/// JSON object.
-///
-/// ### JSON Output
-/// ```json
-/// {
-///   "title": "Title",
-///   "body": "Body message"
-/// }
-/// ```
-#[derive(Default)]
-pub struct GenericWebhookPayloadBuilder;
-
-impl WebhookPayloadBuilder for GenericWebhookPayloadBuilder {
-    fn build_payload(&self, title: &str, body: &str) -> serde_json::Value {
-        json!({
-            "title": title,
-            "body": body
-        })
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use serde_json::json;
-
     use super::*;
-
-    #[test]
-    fn test_slack_payload_builder() {
-        let payload = SlackPayloadBuilder.build_payload("Test Title", "Test Message");
-        assert_eq!(
-            payload,
-            json!({
-                "blocks": [
-                    {
-                        "type": "section",
-                        "text": {
-                            "type": "mrkdwn",
-                            "text": "Test Title\n\nTest Message"
-                        }
-                    }
-                ]
-            })
-        );
-    }
-
-    #[test]
-    fn test_discord_payload_builder() {
-        let payload = DiscordPayloadBuilder.build_payload("Test Title", "Test Message");
-        assert_eq!(payload, json!({ "content": "Test Title\n\nTest Message" }));
-    }
 
     #[test]
     fn test_telegram_payload_builder() {
@@ -308,46 +190,5 @@ mod tests {
         assert!(!text.contains("<b>*Non-Bold Title*</b>"));
         // Body should be parsed as markdown
         assert!(text.contains("Body with <b>bold</b>"));
-    }
-
-    #[test]
-    fn test_bold_titles_on_all_platforms() {
-        // Telegram: Title is escaped (plain text), Body is Markdown -> HTML
-        let tg = TelegramPayloadBuilder {
-            chat_id: "123".into(),
-            disable_web_preview: true,
-        };
-        let payload = tg.build_payload("**Bold Title**", "Body");
-        // For Telegram, the title is escaped literal text
-        assert!(payload["text"].as_str().unwrap().contains("**Bold Title**"));
-
-        // Slack: Both are concatenated into mrkdwn
-        let slack = SlackPayloadBuilder;
-        let payload = slack.build_payload("*Bold Title*", "Body");
-        assert!(
-            payload["blocks"][0]["text"]["text"]
-                .as_str()
-                .unwrap()
-                .contains("*Bold Title*\n\nBody")
-        );
-
-        // Discord: Both are concatenated into markdown
-        let discord = DiscordPayloadBuilder;
-        let payload = discord.build_payload("**Bold Title**", "Body");
-        assert!(
-            payload["content"]
-                .as_str()
-                .unwrap()
-                .contains("**Bold Title**\n\nBody")
-        );
-    }
-
-    #[test]
-    fn test_generic_webhook_payload_builder() {
-        let payload = GenericWebhookPayloadBuilder.build_payload("Test Title", "Test Message");
-        assert_eq!(
-            payload,
-            json!({ "title": "Test Title", "body": "Test Message" })
-        );
     }
 }
