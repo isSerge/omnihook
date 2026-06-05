@@ -17,6 +17,7 @@
 - **HMAC Signing**: Secure your webhooks with HMAC-SHA256 signatures and timestamps.
 - **Middleware Support**: Built on top of `reqwest-middleware` for extensible HTTP client behavior.
 - **Async/Await**: Native async support for high-performance notification delivery.
+- **Ready-to-use Examples**: Check the [examples/](examples/) directory for platform-specific implementations.
 
 ## Installation
 
@@ -143,6 +144,35 @@ use omnihook::{GenericWebhookPayloadBuilder, WebhookPayloadBuilder};
 let builder = GenericWebhookPayloadBuilder::default();
 let payload = builder.build_payload("Alert", "Something happened");
 // Returns: { "title": "Alert", "body": "Something happened" }
+```
+
+## Running Examples
+
+You can run the examples provided in the `examples/` directory using `cargo run --example <name>`. Most examples look for environment variables for configuration:
+
+### Slack
+```bash
+export SLACK_WEBHOOK_URL="https://hooks.slack.com/services/..."
+cargo run --example slack
+```
+
+### Discord
+```bash
+export DISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/..."
+cargo run --example discord
+```
+
+### Telegram
+```bash
+export TELEGRAM_BOT_TOKEN="123456:ABC..."
+export TELEGRAM_CHAT_ID="123456789"
+cargo run --example telegram
+```
+
+### Generic webhook
+```bash
+export GENERIC_WEBHOOK_URL="https://api.yourserver.com/webhook"
+cargo run --example generic
 ```
 
 ## License
