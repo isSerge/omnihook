@@ -132,9 +132,9 @@ impl WebhookConfig {
 
     /// Builds a `WebhookClient` using a default HTTP client.
     ///
-    /// **Note for production:** This method creates a new connection pool with no middleware. 
-    /// For production applications, it is highly recommended to construct your own 
-    /// `reqwest_middleware::ClientWithMiddleware` (configured with retries, logging, and 
+    /// **Note for production:** This method creates a new connection pool with no middleware.
+    /// For production applications, it is highly recommended to construct your own
+    /// `reqwest_middleware::ClientWithMiddleware` (configured with retries, logging, and
     /// a shared connection pool) and pass it to `WebhookClient::new` instead.
     pub fn build(self) -> Result<WebhookClient, OmnihookError> {
         WebhookClient::try_from(self)
