@@ -13,14 +13,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .build()?;
 
     let builder = GenericWebhookPayloadBuilder::default();
-    
+
     let title = "Omnihook: Generic Webhook";
     let body = "This message was sent from **omnihook** using the `GenericWebhookPayloadBuilder` with HMAC signing enabled.";
 
     // Using an idempotency key
     let idempotency_key = Some("unique-request-id-123");
-    
-    client.notify(title, body, &builder, idempotency_key).await?;
+
+    client
+        .notify(title, body, &builder, idempotency_key)
+        .await?;
 
     Ok(())
 }

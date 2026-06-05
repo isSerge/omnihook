@@ -11,7 +11,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = WebhookConfig::new(url).build()?;
 
     let builder = DiscordPayloadBuilder::default();
-    
+
     let title = "Omnihook: Discord Notification";
     let body = "This message was sent from **omnihook** using the `DiscordPayloadBuilder`.";
 

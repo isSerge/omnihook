@@ -11,7 +11,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = WebhookConfig::new(url).build()?;
 
     let builder = SlackPayloadBuilder::default();
-    
+
     let title = "Omnihook: Slack Notification";
     let body = "This message was sent from **omnihook** using the `SlackPayloadBuilder`.";
 
