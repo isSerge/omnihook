@@ -7,7 +7,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let _ = dotenvy::dotenv();
 
     // 1. Get bot token and chat ID from environment
-    let token = std::env::var("TELEGRAM_TOKEN")?;
+    let token = std::env::var("TELEGRAM_BOT_TOKEN")?;
     let chat_id = std::env::var("TELEGRAM_CHAT_ID")?;
 
     let url = Url::parse(&format!(
