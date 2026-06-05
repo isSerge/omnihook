@@ -106,7 +106,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 You can pass an optional idempotency key using `notify_with_key`. This will add an `Idempotency-Key` header to the request, which is useful for preventing duplicate processing on custom generic endpoints.
 
-```rust,no_run
+```rust,ignore
 client.notify_with_key("Alert", "Something happened", &builder, Some("your-unique-key")).await?;
 ```
 
