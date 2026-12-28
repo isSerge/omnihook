@@ -15,6 +15,7 @@
   - **Telegram**: HTML-formatted messages with markdown support and chat ID.
   - **Generic**: Custom JSON payloads with optional **HMAC signing** and **idempotency keys**.
 - **Middleware Support**: Built on top of `reqwest-middleware` for extensible HTTP client behavior.
+- **No OpenSSL**: TLS is handled by pure-Rust `rustls` with bundled webpki-roots, so no system OpenSSL is required to build or run.
 - **Async/Await**: Native async support for high-performance notification delivery.
 - **Ready-to-use Examples**: Check the [examples/](examples/) directory for platform-specific implementations.
 
@@ -24,7 +25,7 @@ Add this to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-omnihook = "0.1.1"
+omnihook = "0.1.3"
 ```
 
 ## Usage
